@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Email Forge</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #0f1117;
+      color: #e2e8f0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 2rem 1rem;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 2.5rem;
+    }
+
+    header h1 {
+      font-size: 2rem;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+    }
+
+    header h1 span { color: #6366f1; }
+
+    header p {
+      color: #64748b;
+      margin-top: 0.4rem;
+      font-size: 0.95rem;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 860px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.5rem;
+    }
+
+    @media (max-width: 640px) {
+      .container { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: #1e2030;
+      border: 1px solid #2d3148;
+      border-radius: 12px;
+      padding: 1.5rem;
+    }
+
+    .card h2 {
+      font-size: 0.85rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #6366f1;
+      margin-bottom: 1.25rem;
+    }
+
+    label {
+      display: block;
+      font-size: 0.8rem;
+      color: #94a3b8;
+      margin-bottom: 0.35rem;
+      margin-top: 1rem;
+    }
+
+    label:first-of-type { margin-top: 0; }
+
+    input, select {
+      width: 100%;
+      background: #0f1117;
+      border: 1px solid #2d3148;
+      border-radius: 8px;
+      color: #e2e8f0;
+      padding: 0.55rem 0.75rem;
+      font-size: 0.9rem;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    input:focus, select:focus { border-color: #6366f1; }
+
+    .pill-group {
+      display: flex;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+
+    .pill {
+      cursor: pointer;
+      padding: 0.4rem 0.85rem;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      border: 1px solid #2d3148;
+      background: #0f1117;
+      color: #94a3b8;
+      transition: all 0.15s;
+      user-select: none;
+    }
+
+    .pill:hover { border-color: #6366f1; color: #e2e8f0; }
+    .pill.active { background: #6366f1; border-color: #6366f1; color: #fff; }
+
+    .provider-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.5rem;
+    }
+
+    .provider-card {
+      cursor: pointer;
+      border: 1px solid #2d3148;
+      border-radius: 8px;
+      padding: 0.6rem 0.75rem;
+      background: #0f1117;
+      transition: all 0.15s;
+    }
+
+    .provider-card:hover { border-color: #6366f1; }
+    .provider-card.active { border-color: #6366f1; background: #1a1b3a; }
+    .provider-card.unavailable { opacity: 0.4; cursor: not-allowed; }
+
+    .provider-card .pname {
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+
+    .provider-card .pdesc {
+      font-size: 0.7rem;
+      color: #64748b;
+      margin-top: 0.2rem;
+    }
+
+    .dot {
+      display: inline-block;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      margin-right: 5px;
+    }
+
+    .dot.green { background: #22c55e; }
+    .dot.red { background: #ef4444; }
+
+    button#generate {
+      width: 100%;
+      margin-top: 1.5rem;
+      padding: 0.75rem;
+      background: #6366f1;
+      border: none;
+      border-radius: 8px;
+      color: #fff;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s, opacity 0.15s;
+    }
+
+    button#generate:hover { background: #4f52d4; }
+    button#generate:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    /* Output card spans full width */
+    .output-card {
+      grid-column: 1 / -1;
+      display: none;
+    }
+
+    .output-card.visible { display: block; }
+
+    .meta-bar {
+      display: flex;
+      gap: 1rem;
+      flex-wrap: wrap;
+      margin-bottom: 1rem;
+      font-size: 0.75rem;
+      color: #64748b;
+    }
+
+    .meta-bar span strong { color: #94a3b8; }
+
+    .email-subject {
+      font-size: 1rem;
+      font-weight: 600;
+      color: #e2e8f0;
+      padding: 0.75rem 1rem;
+      background: #0f1117;
+      border-radius: 8px;
+      border: 1px solid #2d3148;
+      margin-bottom: 0.75rem;
+    }
+
+    .email-body {
+      white-space: pre-wrap;
+      font-size: 0.88rem;
+      line-height: 1.7;
+      color: #cbd5e1;
+      padding: 1rem;
+      background: #0f1117;
+      border-radius: 8px;
+      border: 1px solid #2d3148;
+      min-height: 120px;
+    }
+
+    .copy-btn {
+      margin-top: 0.75rem;
+      padding: 0.45rem 1rem;
+      background: transparent;
+      border: 1px solid #2d3148;
+      border-radius: 6px;
+      color: #94a3b8;
+      font-size: 0.8rem;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .copy-btn:hover { border-color: #6366f1; color: #e2e8f0; }
+
+    .error-box {
+      grid-column: 1 / -1;
+      background: #2d1515;
+      border: 1px solid #7f1d1d;
+      border-radius: 8px;
+      padding: 1rem;
+      color: #fca5a5;
+      font-size: 0.85rem;
+      display: none;
+    }
+
+    .error-box.visible { display: block; }
+
+    .spinner {
+      display: inline-block;
+      width: 14px;
+      height: 14px;
+      border: 2px solid rgba(255,255,255,0.3);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      vertical-align: middle;
+      margin-right: 6px;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>Email <span>Forge</span></h1>
+  <p>Generador de emails con IA — multi-provider</p>
+</header>
+
+<div class="container">
+
+  <!-- LEFT: Email config -->
+  <div class="card">
+    <h2>Configurar email</h2>
+
+    <label>Tipo de email</label>
+    <div class="pill-group" id="tipo-group">
+      <div class="pill active" data-value="venta">Venta</div>
+      <div class="pill" data-value="soporte">Soporte</div>
+      <div class="pill" data-value="seguimiento">Seguimiento</div>
+      <div class="pill" data-value="bienvenida">Bienvenida</div>
+    </div>
+
+    <label>Tono</label>
+    <div class="pill-group" id="tono-group">
+      <div class="pill active" data-value="formal">Formal</div>
+      <div class="pill" data-value="casual">Casual</div>
+      <div class="pill" data-value="comercial">Comercial</div>
+    </div>
+
+    <label for="producto">Producto / Servicio</label>
+    <input id="producto" type="text" placeholder="ej: software CRM" value="software CRM" />
+
+    <label for="cliente">Cliente objetivo</label>
+    <input id="cliente" type="text" placeholder="ej: empresa tecnológica" value="empresa tecnológica" />
+
+    <label for="idioma">Idioma</label>
+    <select id="idioma">
+      <option value="español">Español</option>
+      <option value="english">English</option>
+      <option value="português">Português</option>
+    </select>
+  </div>
+
+  <!-- RIGHT: Provider config -->
+  <div class="card">
+    <h2>Proveedor LLM</h2>
+
+    <div class="provider-grid" id="provider-grid">
+      <div style="color:#64748b; font-size:0.8rem; grid-column:1/-1">Cargando providers...</div>
+    </div>
+
+    <label for="model-input">Modelo (opcional)</label>
+    <input id="model-input" type="text" placeholder="Default del provider" />
+    <div style="font-size:0.72rem; color:#475569; margin-top:0.3rem;" id="model-hint"></div>
+
+    <button id="generate" onclick="generate()">Generar email</button>
+  </div>
+
+  <!-- ERROR -->
+  <div class="error-box" id="error-box"></div>
+
+  <!-- OUTPUT -->
+  <div class="card output-card" id="output-card">
+    <h2>Email generado</h2>
+    <div class="meta-bar" id="meta-bar"></div>
+    <div class="email-subject" id="email-subject"></div>
+    <div class="email-body" id="email-body"></div>
+    <button class="copy-btn" onclick="copyEmail()">Copiar email</button>
+  </div>
+
+</div>
+
+<script>
+  const API = '';  // same origin
+  let selectedProvider = null;
+  let providersData = [];
+
+  // ── Pill selection ────────────────────────────────────────
+  document.querySelectorAll('.pill-group').forEach(group => {
+    group.addEventListener('click', e => {
+      const pill = e.target.closest('.pill');
+      if (!pill) return;
+      group.querySelectorAll('.pill').forEach(p => p.classList.remove('active'));
+      pill.classList.add('active');
+    });
+  });
+
+  function getSelected(groupId) {
+    const active = document.querySelector(`#${groupId} .pill.active`);
+    return active ? active.dataset.value : null;
+  }
+
+  // ── Load providers ────────────────────────────────────────
+  async function loadProviders() {
+    try {
+      const res = await fetch(`${API}/api/v1/emails/providers`);
+      const data = await res.json();
+      providersData = data.providers;
+      renderProviders();
+    } catch (e) {
+      document.getElementById('provider-grid').innerHTML =
+        '<div style="color:#ef4444;font-size:0.8rem">No se pudo conectar con la API</div>';
+    }
+  }
+
+  function renderProviders() {
+    const grid = document.getElementById('provider-grid');
+    grid.innerHTML = '';
+
+    providersData.forEach(p => {
+      const div = document.createElement('div');
+      div.className = 'provider-card' + (p.available ? '' : ' unavailable');
+      div.dataset.name = p.name;
+      div.innerHTML = `
+        <div class="pname">
+          <span class="dot ${p.available ? 'green' : 'red'}"></span>${p.name}
+        </div>
+        <div class="pdesc">${p.default_model}</div>
+      `;
+      if (p.available) {
+        div.addEventListener('click', () => selectProvider(p.name));
+      }
+      grid.appendChild(div);
+    });
+
+    // Auto-select first available
+    const first = providersData.find(p => p.available);
+    if (first) selectProvider(first.name);
+  }
+
+  function selectProvider(name) {
+    selectedProvider = name;
+    document.querySelectorAll('.provider-card').forEach(c => {
+      c.classList.toggle('active', c.dataset.name === name);
+    });
+    const p = providersData.find(p => p.name === name);
+    if (p) {
+      document.getElementById('model-hint').textContent =
+        `Modelos disponibles: ${p.models.join(', ')}`;
+    }
+  }
+
+  // ── Generate ──────────────────────────────────────────────
+  async function generate() {
+    const producto = document.getElementById('producto').value.trim();
+    const cliente = document.getElementById('cliente').value.trim();
+    const model = document.getElementById('model-input').value.trim();
+    const idioma = document.getElementById('idioma').value;
+
+    if (!producto || !cliente) {
+      showError('Completá el producto y el cliente.');
+      return;
+    }
+    if (!selectedProvider) {
+      showError('Seleccioná un provider.');
+      return;
+    }
+
+    const payload = {
+      tipo: getSelected('tipo-group'),
+      tono: getSelected('tono-group'),
+      producto,
+      cliente,
+      idioma,
+      provider: selectedProvider,
+    };
+    if (model) payload.model = model;
+
+    const btn = document.getElementById('generate');
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner"></span>Generando...';
+    hideError();
+    hideOutput();
+
+    try {
+      const res = await fetch(`${API}/api/v1/emails/generate`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.detail || `Error ${res.status}`);
+      }
+
+      const data = await res.json();
+      showOutput(data);
+    } catch (e) {
+      showError(e.message);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Generar email';
+    }
+  }
+
+  function showOutput(data) {
+    document.getElementById('email-subject').textContent = data.subject;
+    document.getElementById('email-body').textContent = data.body;
+    document.getElementById('meta-bar').innerHTML = `
+      <span><strong>Provider:</strong> ${data.provider_used}</span>
+      <span><strong>Modelo:</strong> ${data.model_used}</span>
+      <span><strong>Tokens:</strong> ${data.tokens_used ?? '—'}</span>
+      <span><strong>Tiempo:</strong> ${data.generation_time_ms ? data.generation_time_ms + ' ms' : '—'}</span>
+    `;
+    document.getElementById('output-card').classList.add('visible');
+  }
+
+  function hideOutput() {
+    document.getElementById('output-card').classList.remove('visible');
+  }
+
+  function showError(msg) {
+    const box = document.getElementById('error-box');
+    box.textContent = msg;
+    box.classList.add('visible');
+  }
+
+  function hideError() {
+    document.getElementById('error-box').classList.remove('visible');
+  }
+
+  function copyEmail() {
+    const subject = document.getElementById('email-subject').textContent;
+    const body = document.getElementById('email-body').textContent;
+    navigator.clipboard.writeText(`Asunto: ${subject}\n\n${body}`)
+      .then(() => {
+        const btn = document.querySelector('.copy-btn');
+        btn.textContent = 'Copiado!';
+        setTimeout(() => btn.textContent = 'Copiar email', 1500);
+      });
+  }
+
+  // ── Enter key ─────────────────────────────────────────────
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) generate();
+  });
+
+  loadProviders();
+</script>
+</body>
+</html>
